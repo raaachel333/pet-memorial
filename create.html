@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>为它建档 · 永远在这里</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav class="nav">
+    <a href="index.html" style="color: var(--text-muted); font-size: 14px;">← 返回</a>
+    <span class="nav-logo" style="margin-left: 8px;">为它建档</span>
+  </nav>
+
+  <div class="container" style="padding-top: 24px;">
+    <p style="color: var(--text-muted); font-size: 14px; margin-bottom: 24px;">
+      花几分钟，把它的样子留下来。
+    </p>
+
+    <!-- 照片上传 -->
+    <div class="card">
+      <p class="section-title">它的照片</p>
+      <div class="photo-upload" id="photoUpload" onclick="document.getElementById('photoInput').click()">
+        <input type="file" id="photoInput" accept="image/*" style="display:none" onchange="previewPhoto(this)">
+        <span style="font-size: 28px;">📷</span>
+        <span>点击上传照片</span>
+        <span style="font-size: 12px;">支持 JPG、PNG</span>
+      </div>
+    </div>
+
+    <!-- 基本信息 -->
+    <div class="card">
+      <p class="section-title">基本信息</p>
+
+      <div class="form-group">
+        <label>它叫什么名字 *</label>
+        <input type="text" id="name" placeholder="比如：小橘、豆豆、旺财" maxlength="20">
+      </div>
+
+      <div class="form-group">
+        <label>它是什么动物</label>
+        <select id="species">
+          <option value="">请选择</option>
+          <option value="猫">猫</option>
+          <option value="狗">狗</option>
+          <option value="兔子">兔子</option>
+          <option value="仓鼠">仓鼠</option>
+          <option value="鸟">鸟</option>
+          <option value="鱼">鱼</option>
+          <option value="其他">其他</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>性别</label>
+        <select id="gender">
+          <option value="">不填也没关系</option>
+          <option value="男生">男生</option>
+          <option value="女生">女生</option>
+        </select>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <div class="form-group">
+          <label>出生日期</label>
+          <input type="date" id="birthDate">
+        </div>
+        <div class="form-group">
+          <label>离开日期</label>
+          <input type="date" id="deathDate">
+        </div>
+      </div>
+    </div>
+
+    <!-- 它的故事 -->
+    <div class="card">
+      <p class="section-title">它的故事</p>
+
+      <div class="form-group">
+        <label>和你在一起的故事</label>
+        <textarea id="story" placeholder="第一次见到它是什么时候？它有什么特别的习惯？让你最难忘的是哪个瞬间……" style="min-height: 140px;"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>它的性格标签</label>
+        <input type="text" id="personality" placeholder="比如：黏人、话痨、爱吃、胆小">
+        <p style="font-size: 12px; color: var(--text-muted); margin-top: 4px;">用逗号分隔多个标签</p>
+      </div>
+    </div>
+
+    <!-- 提交按钮 -->
+    <button class="btn btn-primary" id="submitBtn" onclick="submitForm()">
+      为它建立纪念馆
+    </button>
+
+    <p style="text-align: center; font-size: 13px; color: var(--text-muted); margin-top: 16px;">
+      建好后会生成一个专属链接，可以分享给认识它的朋友
+    </p>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="supabase.js"></script>
+  <script>
+    let selectedFile = null;
+
+    function previewPhoto(input) {
+      if (!input.files || !input.files[0]) return;
+      selectedFile = input.files[0];
+      const reader = new FileReader();
+      reader.onload = e => {
+        const upload = document.getElementById('photoUpload');
+        upload.innerHTML = `<img src="${e.target.result}" alt="预览">`;
+        upload.style.height = '200px';
+        upload.style.padding = '0';
+        upload.style.border = 'none';
+      };
+      reader.readAsDataURL(selectedFile);
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    async function submitForm() {
+      const name = document.getElementById('name').value.trim();
+      if (!name) { showToast('请填写名字'); return; }
+
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = '正在建档…';
+
+      try {
+        let photoUrl = null;
+        if (selectedFile) {
+          showToast('正在上传照片…');
+          photoUrl = await uploadPhoto(selectedFile);
+        }
+
+        const pet = await createPet({
+          name,
+          species: document.getElementById('species').value,
+          gender: document.getElementById('gender').value,
+          birth_date: document.getElementById('birthDate').value || null,
+          death_date: document.getElementById('deathDate').value || null,
+          story: document.getElementById('story').value.trim(),
+          personality: document.getElementById('personality').value.trim(),
+          photo_url: photoUrl
+        });
+
+        window.location.href = `memorial.html?id=${pet.id}`;
+      } catch (err) {
+        showToast('出错了，请重试');
+        btn.disabled = false;
+        btn.textContent = '为它建立纪念馆';
+        console.error(err);
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>永远在这里 · 宠物纪念馆</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .paw { font-size: 48px; margin-bottom: 16px; }
+    .feature-list { list-style: none; text-align: left; margin: 0 auto 32px; max-width: 280px; }
+    .feature-list li {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .feature-list li:last-child { border-bottom: none; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--pink-mid); flex-shrink: 0; }
+    .quote {
+      background: var(--pink);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin: 0 0 24px;
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.8;
+      font-style: italic;
+    }
+    .footer-note {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 24px;
+    }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <span class="nav-logo">永远在这里</span>
+  </nav>
+
+  <div class="container">
+    <div class="hero">
+      <div class="paw">🐾</div>
+      <h1 class="hero-title">它离开了<br>但从未消失</h1>
+      <p class="hero-sub">为你的宠物建一个永久的数字纪念馆<br>让它的故事被记住，被看见</p>
+      <a href="create.html" class="btn btn-primary" style="max-width: 240px; margin: 0 auto 12px;">
+        为它建一个家
+      </a>
+      <p style="font-size: 13px; color: var(--text-muted);">免费 · 永久保存 · 可分享给朋友</p>
+    </div>
+
+    <div class="quote">
+      "它在的时候，我以为时间很长。<br>它走了之后，我才明白，那些普通的每一天，是我最珍贵的东西。"
+    </div>
+
+    <div class="card">
+      <p class="section-title">你可以做什么</p>
+      <ul class="feature-list">
+        <li><span class="dot"></span>上传它的照片，写下它的故事</li>
+        <li><span class="dot"></span>记录它来到你生命里的每一个重要时刻</li>
+        <li><span class="dot"></span>生成专属链接，发给认识它的朋友</li>
+        <li><span class="dot"></span>朋友们可以来留言，一起怀念它</li>
+        <li><span class="dot"></span>每天点一下"今天想它了"，留下记录</li>
+      </ul>
+      <a href="create.html" class="btn btn-primary">现在开始</a>
+    </div>
+
+    <p class="footer-note">永远在这里 · 为每一只离开的小动物</p>
+  </div>
+</body>
+</html>

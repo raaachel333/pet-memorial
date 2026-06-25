@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>纪念馆 · 永远在这里</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .memorial-header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .cover-area {
+      height: 140px;
+      background: var(--pink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+    }
+    .cover-area img { width: 100%; height: 100%; object-fit: cover; }
+    .header-info {
+      padding: 20px 20px 20px 24px;
+    }
+    .pet-name {
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .pet-dates {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+    .miss-count {
+      font-size: 13px;
+      color: var(--pink-dark);
+      margin-top: 12px;
+    }
+    .story-text {
+      font-size: 15px;
+      color: var(--text);
+      line-height: 1.9;
+      white-space: pre-wrap;
+    }
+    .message-input-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .empty-msg {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 14px;
+      padding: 24px 0;
+    }
+    .miss-record {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      background: var(--pink);
+      border-radius: 99px;
+      font-size: 13px;
+      color: var(--pink-dark);
+      margin: 4px 4px 4px 0;
+    }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <a href="index.html" style="color: var(--text-muted); font-size: 14px;">← 首页</a>
+    <span class="nav-logo" style="margin-left: auto;">永远在这里</span>
+  </nav>
+
+  <div class="container" style="padding-top: 20px;" id="app">
+    <div class="loading">加载中…</div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="supabase.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const petId = params.get('id');
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2500);
+    }
+
+    function formatDate(d) {
+      if (!d) return '';
+      return d.replace(/-/g, '.').slice(0, 10);
+    }
+
+    function calcAge(birth, death) {
+      if (!birth || !death) return null;
+      const b = new Date(birth), d = new Date(death);
+      let age = d.getFullYear() - b.getFullYear();
+      if (d.getMonth() < b.getMonth() || (d.getMonth() === b.getMonth() && d.getDate() < b.getDate())) age--;
+      return age;
+    }
+
+    function renderTags(str) {
+      if (!str) return '';
+      return str.split(/[,，]/).map(t => t.trim()).filter(Boolean)
+        .map(t => `<span class="badge">${t}</span>`).join('');
+    }
+
+    function copyLink() {
+      navigator.clipboard.writeText(location.href).then(() => showToast('链接已复制'));
+    }
+
+    async function sendMissYou() {
+      const btn = document.getElementById('missBtn');
+      btn.disabled = true;
+      try {
+        await addMissYou(petId);
+        btn.textContent = '今天想它了 ✓';
+        btn.classList.add('clicked');
+        showToast('记录下来了');
+        loadMessages();
+      } catch {
+        showToast('操作失败，请重试');
+        btn.disabled = false;
+      }
+    }
+
+    async function sendMessage() {
+      const author = document.getElementById('msgAuthor').value.trim() || '匿名';
+      const content = document.getElementById('msgContent').value.trim();
+      if (!content) { showToast('请写点什么'); return; }
+
+      const btn = document.getElementById('msgBtn');
+      btn.disabled = true;
+      btn.textContent = '发送中…';
+
+      try {
+        await addMessage(petId, author, content);
+        document.getElementById('msgContent').value = '';
+        showToast('留言成功');
+        loadMessages();
+      } catch {
+        showToast('发送失败，请重试');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '留言';
+      }
+    }
+
+    async function loadMessages() {
+      const msgs = await getMessages(petId);
+      const wrap = document.getElementById('msgList');
+      if (!wrap) return;
+
+      const real = msgs.filter(m => m.content !== '____miss_you____');
+      const missCount = msgs.filter(m => m.content === '____miss_you____').length;
+
+      document.getElementById('missCount').textContent =
+        missCount > 0 ? `已经被想念了 ${missCount} 次` : '';
+
+      if (real.length === 0) {
+        wrap.innerHTML = '<p class="empty-msg">还没有留言，来第一个说说话吧</p>';
+        return;
+      }
+
+      wrap.innerHTML = real.map(m => `
+        <div class="message-item">
+          <p class="message-author">${m.author} · ${new Date(m.created_at).toLocaleDateString('zh-CN')}</p>
+          <p class="message-content">${m.content}</p>
+        </div>
+      `).join('');
+    }
+
+    async function init() {
+      if (!petId) {
+        document.getElementById('app').innerHTML = '<p style="text-align:center;color:var(--text-muted);padding:60px 0">找不到这个纪念馆</p>';
+        return;
+      }
+
+      try {
+        const pet = await getPet(petId);
+        if (!pet) throw new Error('not found');
+
+        const age = calcAge(pet.birth_date, pet.death_date);
+        const dateStr = [formatDate(pet.birth_date), formatDate(pet.death_date)].filter(Boolean).join(' — ');
+
+        document.title = `${pet.name}的纪念馆 · 永远在这里`;
+
+        document.getElementById('app').innerHTML = `
+          <div class="memorial-header">
+            <div class="cover-area">
+              ${pet.photo_url ? `<img src="${pet.photo_url}" alt="${pet.name}">` : '🐾'}
+            </div>
+            <div class="header-info">
+              <p class="pet-name">${pet.name}</p>
+              <p class="pet-dates">
+                ${[pet.species, pet.gender, dateStr, age ? `享年 ${age} 岁` : ''].filter(Boolean).join(' · ')}
+              </p>
+              ${renderTags(pet.personality)}
+              <p class="miss-count" id="missCount"></p>
+            </div>
+          </div>
+
+          ${pet.story ? `
+          <div class="card">
+            <p class="section-title">它的故事</p>
+            <p class="story-text">${pet.story}</p>
+          </div>` : ''}
+
+          <button class="miss-btn" id="missBtn" onclick="sendMissYou()">
+            今天想它了
+          </button>
+
+          <div class="card" style="margin-top: 16px;">
+            <p class="section-title">留言</p>
+            <div id="msgList"><p class="empty-msg">加载中…</p></div>
+            <hr class="divider">
+            <div class="message-input-wrap">
+              <input type="text" id="msgAuthor" placeholder="你的名字（可不填）" style="margin-bottom: 0;">
+              <textarea id="msgContent" placeholder="写点什么，让它知道你来过…" style="min-height: 80px;"></textarea>
+              <button class="btn btn-primary" id="msgBtn" onclick="sendMessage()">留言</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <p class="section-title">分享给认识它的朋友</p>
+            <div class="share-row">
+              <span class="share-link">${location.href}</span>
+              <button class="btn btn-ghost" onclick="copyLink()">复制链接</button>
+            </div>
+          </div>
+        `;
+
+        loadMessages();
+      } catch (err) {
+        document.getElementById('app').innerHTML = '<p style="text-align:center;color:var(--text-muted);padding:60px 0">加载失败，请刷新重试</p>';
+        console.error(err);
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
